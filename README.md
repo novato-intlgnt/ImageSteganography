@@ -1,6 +1,8 @@
 # Adaptive Steganography System
 
-This project is an advanced adaptive steganography system using chaotic maps, cellular automata, and wavelet transform for secure data embedding and verification in audio files. Now featuring a graphical user interface (GUI), this system is accessible for users who prefer a visual interface.
+This project implements an advanced data embedding system using **cellular automata**, **wavelet transform**, and the **Least Significant Bit (LSB) technique** for securely embedding images into audio signals. The system is designed with a graphical user interface (GUI) for ease of use and accessibility.
+
+---
 
 ## Table of Contents
 
@@ -17,48 +19,74 @@ This project is an advanced adaptive steganography system using chaotic maps, ce
 
 ## Overview
 
-**Adaptive Steganography System** provides a secure, user-friendly steganography solution to embed and verify data in audio files. With the new GUI, users can easily load files, configure parameters, and view results of data verification. The system integrates **chaotic maps** for random data distribution, **cellular automata** for encryption, **wavelet transform** for frequency-based data hiding, and advanced **verification metrics** for quality assurance.
+The **Adaptive Steganography System** enables the secure embedding of image data into audio files by leveraging **cellular automata encryption**, the **Least Significant Bit (LSB) technique**, and **Discrete Wavelet Transform (DWT)**. The methodology ensures minimal perceptual impact on the audio while maintaining robust and secure data embedding.
+
+The system is built on a **Model-View-Controller (MVC)** architecture and includes an intuitive GUI for seamless user interaction.
+
+---
 
 ## Features
 
-- **User-Friendly GUI**: Easily accessible GUI for loading, processing, and verifying data in audio files.
-- **Adaptive Steganography**: Selects optimal regions in the audio for embedding data, minimizing perceptual impact.
-- **Chaotic Sequence Generation**: Uses chaotic maps for secure and pseudo-random data distribution.
-- **Wavelet Transform**: Discrete wavelet transform (DWT) splits audio into frequency bands.
-- **Verification Metrics**: Ensures data integrity with Mean Squared Error (MSE), Peak Signal-to-Noise Ratio (PSNR), and Structural Similarity Index (SSIM).
+- **Graphical User Interface (GUI)**: An intuitive interface built with **Qt** for ease of use.
+- **Cellular Automata Encryption**: Securely encrypts image data before embedding.
+- **Wavelet Transform**: Decomposes audio into multiple frequency bands for selective data embedding.
+- **Least Significant Bit (LSB) Technique**: Embeds data at the bit level to minimize perceptual changes in the audio.
+- **Multi-Channel Audio Support**: Handles both mono and stereo audio files.
+- **Efficient Processing**: Optimized with multi-threading for fast operations.
+- **Robust File Handling**: Compatible with various audio formats and integrates with **FFmpeg** for extracting audio from videos.
+
+---
 
 ## Architecture
 
-The project follows the **Model-View-Controller (MVC)** architecture for seamless integration between the GUI and processing layers:
+The project follows a **Model-View-Controller (MVC)** architecture:
 
-1. **View (GUI)**: Provides a graphical interface for loading files, starting processes, and displaying results.
-2. **Controller (`SteganographyController`)**: Connects the GUI with the processing layers, coordinating all steps from data embedding to verification.
-3. **Model (Processing Layers)**: Contains all logic for audio processing, encryption, steganography, and verification.
+2. **Model**:
+
+   - Handles core processing, including:
+     - Wavelet decomposition and reconstruction.
+     - Cellular automata-based encryption.
+     - LSB embedding and extraction.
+   - Implements reusable modules:
+     - **Wavelet Transform Module**: Processes audio signals in the frequency domain.
+     - **Cellular Automaton Module**: Encrypts data using cellular automata rules.
+     - **LSB Handler Module**: Embeds and retrieves data from audio coefficients.
+
+3. **View**:
+
+   - The GUI is built using **Qt**, enabling users to load files, configure parameters, and visualize results.
+
+4. **Controller**:
+   - Serves as the intermediary between the GUI and processing modules, managing the flow of data and operations.
+
+---
 
 ## Installation
 
 ### Prerequisites
 
-- **C++17** or later
-- **FFmpeg**: For audio extraction from video
-- **Eigen**: For mathematical operations
-- **OpenCV**: For handling images and embedding chaotic sequences
-- **Qt**: For building the graphical user interface
+Ensure the following dependencies are installed:
+
+- **C++20** or later
+- **FFmpeg**: For audio extraction from videos
+- **OpenCV**: For image processing
+- **Qt**: For GUI development
+- **Wavelib**: For wavelet transform operations
 - **CMake**: For building the project
 
 ### Steps
 
-1. **Clone the Repository**
+4. **Clone the Repository**
 
    ```bash
    git clone https://github.com/novato-intlignt/AdaptiveSteganographySystem.git
    cd AdaptiveSteganographySystem
    ```
 
-2. **Install Dependencies**
+5. **Install Dependencies**
    Ensure that FFmpeg, Eigen, OpenCV, and Qt are installed on your system.
 
-3. **Build the Project**
+6. **Build the Project**
    ```bash
    mkdir build
    cd build
@@ -74,4 +102,33 @@ To start the GUI, run the following command from the build directory:
 
 ```bash
 ./AdaptiveSteganographySystem
+```
+
+## Project Structure
+
+```bash
+AdaptiveSteganographySystem/
+│
+├── CMakeLists.txt          # Build configuration
+├── README.md               # Project documentation
+├── src/                    # Source code
+│   ├── controller/         # Controller classes
+│   │   ├── stegoController.cpp
+│   │   └── stegoController.h
+│   ├── model/              # Core processing modules
+│   │   ├── audioProcessor.cpp
+│   │   ├── waveletTransform.cpp
+│   │   ├── cellularAutomaton.cpp
+│   │   ├── LSBHandler.cpp
+│   │   ├── audioProcessor.h
+│   │   ├── waveletTransform.h
+│   │   ├── cellularAutomaton.h
+│   │   └── LSBHandler.h
+│   ├── utils/              # Utility classes
+│   │   ├── fileHandler.cpp
+│   │   ├── fileHandler.h
+│   └── view/               # GUI implementation
+│       ├── mainWindow.cpp
+│       └── mainWindow.h
+└── assets/                 # Icons and resources
 ```
