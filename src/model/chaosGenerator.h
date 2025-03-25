@@ -14,10 +14,10 @@ public:
    * @return A vector containing the chaotic sequence.
    */
   static std::tuple<std::vector<int>, double, double>
-  generateRandomSequence(int startCoef, int endCoef);
+  generateRandomSequence(int startCoef, int endCoef, int length);
 
   static std::vector<int> regenerateSequence(int startCoef, int endCoef,
-                                             double seed, double r);
+                                             double seed, double r, int length);
 
 private:
   ChaosGenerator() = default; // Prevent instantiation

@@ -21,7 +21,8 @@ bool StegoController::startEmbedding(const std::string &videoFile,
 
   auto imageData = DataProcessor::colorToBytes(listBits);
 
-  bool resAudio = FileHandler::extractAudio(videoFile, "./../audio.wav");
+  int bitsSize = height * width * 24;
+  // bool resAudio = FileHandler::extractAudio(videoFile, "./../audio.wav");
 
   int sampleRate, channels, totalSamples;
 
@@ -36,13 +37,15 @@ bool StegoController::startEmbedding(const std::string &videoFile,
 
   // Incrustar datos
   // AudioProcessor::embedDataInAudio(audioData, imageData, channels);
-  auto [seed, r] = AudioProcessor::embedDataInAudio(audioData, imageData);
+  auto [seed, r] =
+      AudioProcessor::embedDataInAudio(audioData, imageData, levels, bitsSize);
 
   size_t dataSize = imageData.size();
   // std::vector<unsigned char> recoveredData =
   //     AudioProcessor::recoverDataFromAudio(audioData, channels, dataSize);
   std::vector<unsigned char> recoveredData =
-      AudioProcessor::recoverDataFromAudio(audioData, dataSize, seed, r);
+      AudioProcessor::recoverDataFromAudio(audioData, dataSize, seed, r,
+                                           bitsSize);
   std::vector<std::vector<std::vector<std::string>>> codedData =
       DataProcessor::bytesToColor(recoveredData, height, width);
 
