@@ -33,19 +33,11 @@ AudioProcessor::embedDataInAudio(std::vector<double> &audioData,
   auto [sequence, seed, r] =
       ChaosGenerator::generateRandomSequence(levelNStart, levelNEnd, bitsSize);
 
-  std::cout << "se termino caos\n";
-  for (size_t i = 0; i < bitsSize; i++) {
-    if (sequence[i] < levelNStart || sequence[i] > levelNEnd) {
-      std::cout << sequence[i] << " ";
-    }
-  }
-  std::cout << "\nSemilla: " << seed << " | r: " << r << "\n";
-  std::cout << "se empezo lsb\n";
   // Incrustar en el nivel N y N-1 (últimos niveles de detalle)
   LSBHandler::embedData(sequence, wtObj->output, levelNStart, levelNEnd,
                         dataToEmbed,
                         /*scaleFactor=*/1e6);
-  std::cout << "se termino lsb";
+
   // Reconstruir el canal usando WaveletTransform
   audioData = WaveletTransform::reconstructSignal(wtObj);
   return {seed, r};
@@ -68,6 +60,7 @@ AudioProcessor::recoverDataFromAudio(const std::vector<double> &audioData,
 
   auto regeneratedSequence = ChaosGenerator::regenerateSequence(
       levelNStart, levelNEnd, seed, r, bitsSize);
+
   // Recuperar en los niveles N y N-1 (últimos niveles de detalle)
   recoveredData = LSBHandler::extractData(regeneratedSequence, wtObj->output,
                                           levelNStart, levelNEnd, remainingData,

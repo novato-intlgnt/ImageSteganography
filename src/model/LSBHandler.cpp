@@ -32,34 +32,52 @@ unsigned char LSBHandler::extractLSB(double coefficient, double scaleFactor) {
 // Incrustar un byte en una secuencia de coeficientes
 void LSBHandler::embedByteInCoefficients(const std::vector<int> &sequence,
                                          double *coefficients, int startIdx,
-                                         size_t &dataIdx, unsigned char byte,
+                                         const size_t &dataIdx,
+                                         unsigned char byte,
                                          double scaleFactor) {
   for (int i = 0; i < 8; ++i) {
+    int coefIdx = sequence[dataIdx + i];
+
     // Extraer el bit i-ésimo del byte
     unsigned char bit = (byte >> (7 - i)) & 1;
 
-    int coefIdx = sequence[dataIdx + i];
+    if (startIdx < 50) {
+      std::cout << coefficients[coefIdx] << " -> ";
+    }
     // Incrustar el bit en el coeficiente correspondiente
     coefficients[coefIdx] = embedLSB(coefficients[coefIdx], bit, scaleFactor);
+    // coefficients[dataIdx + i] =
+    //     embedLSB(coefficients[dataIdx + i], bit, scaleFactor);
 
-    // // Incrustar el bit en el coeficiente correspondiente
-    // coefficients[startIdx + i] =
-    //     embedLSB(coefficients[startIdx + i], bit, scaleFactor);
+    if (startIdx < 50) {
+      std::cout << coefficients[coefIdx] << " = ";
+      std::cout << static_cast<unsigned int>(bit) << ", ";
+      if (i == 7) {
+        std::cout << " -> " << static_cast<unsigned int>(byte) << ", ";
+      }
+    }
   }
 }
 
 // Extraer un byte desde una secuencia de coeficientes
-unsigned char
-LSBHandler::extractByteFromCoefficients(const std::vector<int> &sequence,
-                                        double *coefficients, int startIdx,
-                                        size_t &dataIdx, double scaleFactor) {
+unsigned char LSBHandler::extractByteFromCoefficients(
+    const std::vector<int> &sequence, double *coefficients, int startIdx,
+    const size_t &dataIdx, double scaleFactor) {
   unsigned char byte = 0;
 
   for (int i = 0; i < 8; ++i) {
     int coefIdx = sequence[dataIdx + i];
     // Extraer el LSB y colocarlo en la posición adecuada
     unsigned char bit = extractLSB(coefficients[coefIdx], scaleFactor);
+    // unsigned char bit = extractLSB(coefficients[dataIdx + i], scaleFactor);
     byte |= (bit << (7 - i));
+    if (startIdx < 50) {
+      std::cout << coefficients[coefIdx] << " = ";
+      std::cout << static_cast<unsigned int>(bit) << ", ";
+      if (i == 7) {
+        std::cout << " -> " << static_cast<unsigned int>(byte) << ", ";
+      }
+    }
   }
 
   return byte;
@@ -71,21 +89,23 @@ void LSBHandler::embedData(const std::vector<int> &sequence,
                            const std::vector<unsigned char> &dataToEmbed,
                            double scaleFactor) {
   size_t dataIndex = 0; // Índice para el vector de datos a incrustar
-  size_t coefIndex = startIdx;
+  size_t coefIndex = 0;
   size_t totalCoefficients = endIdx - startIdx;
 
   // Recorrer cada byte de los datos
-  while (dataIndex < dataToEmbed.size() && coefIndex + 8 <= totalCoefficients) {
+  while (coefIndex < dataToEmbed.size() && dataIndex + 8 <= sequence.size()) {
+    if (coefIndex < 50) {
+      std::cout << coefIndex << ": ";
+    }
     // Incrustar el byte en los coeficientes
     embedByteInCoefficients(sequence, coefficients, coefIndex, dataIndex,
-                            dataToEmbed[dataIndex], scaleFactor);
-
-    dataIndex++;
-    // Avanzar al siguiente grupo de 10 coeficientes
-    coefIndex += 8;
+                            dataToEmbed[coefIndex], scaleFactor);
+    coefIndex++;
+    dataIndex += 8;
+    // Avanzar al siguiente grupo de 8 coeficientes
   }
 
-  if (dataIndex < dataToEmbed.size()) {
+  if (coefIndex < dataToEmbed.size()) {
     std::cerr << "Error: Insufficient coefficients to embed the entire data!"
               << std::endl;
   }
@@ -100,19 +120,22 @@ LSBHandler::extractData(const std::vector<int> &sequence, double *coefficients,
   extractedData.reserve(dataSize);
 
   size_t dataIndex = 0;
-  size_t coefIndex = startIdx;
-  size_t totalCoefficients = endIdx;
+  size_t coefIndex = 0;
+  size_t totalCoefficients = endIdx - startIdx;
 
   // Recuperar datos de los coeficientes
-  while (extractedData.size() < dataSize &&
-         coefIndex + 8 <= totalCoefficients) {
+  while (extractedData.size() < dataSize && dataIndex + 8 <= sequence.size()) {
+    size_t currentDataIdx = dataIndex;
+    if (coefIndex < 50) {
+      std::cout << coefIndex << ": ";
+    }
     // Extraer un byte de los coeficientes
     extractedData.push_back(extractByteFromCoefficients(
-        sequence, coefficients, coefIndex, dataIndex, scaleFactor));
+        sequence, coefficients, coefIndex, currentDataIdx, scaleFactor));
 
-    dataIndex++;
-    // Avanzar al siguiente grupo de 10 coeficientes
-    coefIndex += 8;
+    coefIndex++;
+    dataIndex += 8;
+    // Avanzar al siguiente grupo de 8 coeficientes
   }
 
   if (extractedData.size() < dataSize) {

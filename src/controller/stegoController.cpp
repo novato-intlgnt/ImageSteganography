@@ -64,6 +64,15 @@ bool StegoController::startEmbedding(const std::string &videoFile,
             << " channels.\n"
             << " image has " << dataSize;
 
+  for (int i = 0; i < 256; i++) {
+    if (imageData[i] != recoveredData[i]) {
+      printf("Idx: %d -> A: %d, B: %d\n", i,
+             static_cast<unsigned int>(imageData[i]),
+             static_cast<unsigned int>(recoveredData[i]));
+    } else {
+      printf("Idx: %d -> C: %d\n", i, static_cast<unsigned int>(imageData[i]));
+    }
+  }
   // return resImg && resAudio;
   return true;
 }

@@ -16,14 +16,14 @@ public:
   // Incrustar un byte en una secuencia de coeficientes
   static void embedByteInCoefficients(const std::vector<int> &sequence,
                                       double *coefficients, int startIdx,
-                                      size_t &dataIdx, unsigned char byte,
+                                      const size_t &dataIdx, unsigned char byte,
                                       double scaleFactor = 1e6);
 
   // Extraer un byte desde una secuencia de coeficientes
   static unsigned char
   extractByteFromCoefficients(const std::vector<int> &sequence,
                               double *coefficients, int startIdx,
-                              size_t &dataIdx, double scaleFactor = 1e6);
+                              const size_t &dataIdx, double scaleFactor = 1e6);
 
   // Incrustar datos completos en coeficientes
   static void embedData(const std::vector<int> &sequence, double *coefficients,
