@@ -42,7 +42,7 @@ void LSBHandler::embedByteInCoefficients(const std::vector<int> &sequence,
     unsigned char bit = (byte >> (7 - i)) & 1;
 
     if (startIdx < 50) {
-      std::cout << coefficients[coefIdx] << " -> ";
+      std::cout << coefficients[dataIdx + i] << " -> ";
     }
     // Incrustar el bit en el coeficiente correspondiente
     coefficients[coefIdx] = embedLSB(coefficients[coefIdx], bit, scaleFactor);

@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <iostream>
 #include <random>
+#include <tuple>
+#include <unordered_set>
 #include <vector>
 
 std::tuple<std::vector<int>, double, double>
@@ -11,7 +13,8 @@ ChaosGenerator::generateRandomSequence(int startCoef, int endCoef, int length) {
   }
 
   // Generador de números aleatorios
-  std::mt19937 gen(std::random_device{}());
+  std::random_device rd;
+  std::mt19937 gen(rd());
   std::uniform_real_distribution<> seedDist(0.01, 0.99);
   std::uniform_real_distribution<> rDist(3.7, 4.0);
 
@@ -19,37 +22,41 @@ ChaosGenerator::generateRandomSequence(int startCoef, int endCoef, int length) {
   double initialSeed = seedDist(gen);
   double r = rDist(gen);
 
-  // Reservar memoria para la secuencia
   std::vector<double> sequence(length);
   sequence[0] = initialSeed;
+  double minValue = sequence[0], maxValue = sequence[0];
 
-  double minValue = sequence[0];
-  double maxValue = sequence[0];
-
-  // Generar la secuencia caótica y encontrar min/max en un solo paso
+  // Generar la secuencia caótica
   for (size_t i = 1; i < length; i++) {
     sequence[i] = r * sequence[i - 1] * (1.0 - sequence[i - 1]);
-    if (sequence[i] < minValue)
-      minValue = sequence[i];
-    if (sequence[i] > maxValue)
-      maxValue = sequence[i];
+    minValue = std::min(minValue, sequence[i]);
+    maxValue = std::max(maxValue, sequence[i]);
   }
 
-  std::vector<int> intSequence(length);
+  // Normalización
+  std::vector<int> normalizedSequence(length);
+  double range = maxValue - minValue;
+  for (size_t i = 0; i < length; i++) {
+    normalizedSequence[i] = static_cast<int>(std::round(
+        startCoef + (endCoef - startCoef) * (sequence[i] - minValue) / range));
+  }
 
-  // Normalización y conversión a enteros en un solo paso
-  if (maxValue != minValue) {
-    double range = maxValue - minValue;
-    for (size_t i = 0; i < length; i++) {
-      intSequence[i] = static_cast<int>(
-          std::round(startCoef +
-                     (endCoef - startCoef) * (sequence[i] - minValue) / range));
+  // Mantener orden pero con valores únicos
+  std::vector<int> uniqueSequence;
+  std::unordered_set<int> seen;
+  for (int val : normalizedSequence) {
+    if (seen.insert(val).second) {
+      uniqueSequence.push_back(val);
     }
-  } else {
-    std::fill(intSequence.begin(), intSequence.end(), startCoef);
   }
 
-  return {intSequence, initialSeed, r};
+  // Asegurar que la longitud final sea correcta
+  while (uniqueSequence.size() < length) {
+    uniqueSequence.push_back(
+        uniqueSequence[uniqueSequence.size() % seen.size()]);
+  }
+
+  return {uniqueSequence, initialSeed, r};
 }
 
 std::vector<int> ChaosGenerator::regenerateSequence(int startCoef, int endCoef,
@@ -61,32 +68,37 @@ std::vector<int> ChaosGenerator::regenerateSequence(int startCoef, int endCoef,
 
   std::vector<double> sequence(length);
   sequence[0] = seed;
+  double minValue = sequence[0], maxValue = sequence[0];
 
-  double minValue = sequence[0];
-  double maxValue = sequence[0];
-
-  // Generar la secuencia caótica y calcular min/max en una sola pasada
+  // Generar la secuencia caótica
   for (size_t i = 1; i < length; i++) {
     sequence[i] = r * sequence[i - 1] * (1.0 - sequence[i - 1]);
-    if (sequence[i] < minValue)
-      minValue = sequence[i];
-    if (sequence[i] > maxValue)
-      maxValue = sequence[i];
+    minValue = std::min(minValue, sequence[i]);
+    maxValue = std::max(maxValue, sequence[i]);
   }
 
-  std::vector<int> intSequence(length);
+  // Normalización
+  std::vector<int> normalizedSequence(length);
+  double range = maxValue - minValue;
+  for (size_t i = 0; i < length; i++) {
+    normalizedSequence[i] = static_cast<int>(std::round(
+        startCoef + (endCoef - startCoef) * (sequence[i] - minValue) / range));
+  }
 
-  // Normalización y conversión a enteros en un solo paso
-  if (maxValue != minValue) {
-    double range = maxValue - minValue;
-    for (size_t i = 0; i < length; i++) {
-      intSequence[i] = static_cast<int>(
-          std::round(startCoef +
-                     (endCoef - startCoef) * (sequence[i] - minValue) / range));
+  // Mantener orden pero con valores únicos
+  std::vector<int> uniqueSequence;
+  std::unordered_set<int> seen;
+  for (int val : normalizedSequence) {
+    if (seen.insert(val).second) {
+      uniqueSequence.push_back(val);
     }
-  } else {
-    std::fill(intSequence.begin(), intSequence.end(), startCoef);
   }
 
-  return intSequence;
+  // Asegurar que la longitud final sea correcta
+  while (uniqueSequence.size() < length) {
+    uniqueSequence.push_back(
+        uniqueSequence[uniqueSequence.size() % seen.size()]);
+  }
+
+  return uniqueSequence;
 }

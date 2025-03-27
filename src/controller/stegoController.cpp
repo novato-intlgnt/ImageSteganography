@@ -27,8 +27,8 @@ bool StegoController::startEmbedding(const std::string &videoFile,
   int sampleRate, channels, totalSamples;
 
   // Cargar audio
-  auto audioData = FileHandler::loadAudioData("./../audio.wav", sampleRate,
-                                              channels, totalSamples);
+  auto audioData =
+      FileHandler::loadAudioData(videoFile, sampleRate, channels, totalSamples);
   bool suitable = DataProcessor::isAudioSuitableForEmbedding(
       totalSamples, levels, width, height);
   if (!suitable) {

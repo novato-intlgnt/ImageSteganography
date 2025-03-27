@@ -2,6 +2,7 @@
 #include "LSBHandler.h"
 #include "chaosGenerator.h"
 #include "waveletTransform.h"
+#include <algorithm>
 #include <cmath>
 #include <iostream>
 #include <tuple>
