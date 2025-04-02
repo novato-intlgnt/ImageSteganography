@@ -16,6 +16,7 @@ find_package(OpenCV REQUIRED)
 find_package(SndFile REQUIRED)
 
 include_directories(${CMAKE_SOURCE_DIR}/lib/wavelib/bin/include)
+include_directories(${CMAKE_SOURCE_DIR}/lib/pcg-cpp/include)
 
 # Especificar la ubicación de la biblioteca
 add_library(wavelib STATIC IMPORTED)
@@ -37,8 +38,8 @@ set(PROJECT_SOURCES
     src/model/LSBHandler.h
     src/model/dataProcessor.cpp
     src/model/dataProcessor.h
-    src/model/chaosGenerator.cpp
-    src/model/chaosGenerator.h
+    src/model/permutationGenerator.cpp
+    src/model/permutationGenerator.h
     src/view/mainwindow.cpp
     src/view/mainwindow.h
     src/view/mainwindow.ui

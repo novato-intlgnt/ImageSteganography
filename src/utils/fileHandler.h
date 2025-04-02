@@ -34,7 +34,7 @@ public:
 
   static void saveBinaryData(const std::string &filePath,
                              const std::vector<int> &dataKey, int rows,
-                             int cols, size_t dataSize, double seed, double r);
+                             int cols, size_t dataSize, uint64_t seed);
 
   static std::tuple<std::vector<int>, int, int, size_t>
   extractBinaryData(const std::string &filePath);

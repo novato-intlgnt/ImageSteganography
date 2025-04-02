@@ -1,6 +1,6 @@
 #include "audioProcessor.h"
 #include "LSBHandler.h"
-#include "chaosGenerator.h"
+#include "permutationGenerator.h"
 #include "waveletTransform.h"
 #include <algorithm>
 #include <cmath>
@@ -20,10 +20,10 @@ std::tuple<int, int> getDetailsStartEnd(wt_object wtObj, int detailLevels) {
   return {detailsStart, detailsEnd};
 };
 
-std::tuple<double, double>
+uint64_t
 AudioProcessor::embedDataInAudio(std::vector<double> &audioData,
                                  const std::vector<unsigned char> &dataToEmbed,
-                                 const int &levels, int bitsSize) {
+                                 const int &levels, int bitsLength) {
 
   // Descomponer el canal usando WaveletTransform
   auto wtObj = WaveletTransform::decomposeSignal(audioData, levels);
@@ -31,8 +31,8 @@ AudioProcessor::embedDataInAudio(std::vector<double> &audioData,
   // Definir los índices para los niveles de detalle de interés
   auto [levelNStart, levelNEnd] = getDetailsStartEnd(wtObj, 3);
 
-  auto [sequence, seed, r] =
-      ChaosGenerator::generateRandomSequence(levelNStart, levelNEnd, bitsSize);
+  auto [sequence, seed] =
+      PermuteGenerator::generatePermutation(levelNStart, levelNEnd, bitsLength);
 
   // Incrustar en el nivel N y N-1 (últimos niveles de detalle)
   LSBHandler::embedData(sequence, wtObj->output, levelNStart, levelNEnd,
@@ -41,13 +41,13 @@ AudioProcessor::embedDataInAudio(std::vector<double> &audioData,
 
   // Reconstruir el canal usando WaveletTransform
   audioData = WaveletTransform::reconstructSignal(wtObj);
-  return {seed, r};
+  return seed;
 }
 
 std::vector<unsigned char>
 AudioProcessor::recoverDataFromAudio(const std::vector<double> &audioData,
-                                     size_t dataSize, double seed, double r,
-                                     int bitsSize) {
+                                     size_t dataSize, uint64_t seed,
+                                     int bitsLength) {
   int levels = 4; // Número de niveles de descomposición
   std::vector<unsigned char> recoveredData;
 
@@ -59,8 +59,8 @@ AudioProcessor::recoverDataFromAudio(const std::vector<double> &audioData,
 
   size_t remainingData = dataSize - recoveredData.size();
 
-  auto regeneratedSequence = ChaosGenerator::regenerateSequence(
-      levelNStart, levelNEnd, seed, r, bitsSize);
+  auto regeneratedSequence = PermuteGenerator::regeneratePermutation(
+      levelNStart, levelNEnd, seed, bitsLength);
 
   // Recuperar en los niveles N y N-1 (últimos niveles de detalle)
   recoveredData = LSBHandler::extractData(regeneratedSequence, wtObj->output,

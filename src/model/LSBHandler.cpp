@@ -41,21 +41,8 @@ void LSBHandler::embedByteInCoefficients(const std::vector<int> &sequence,
     // Extraer el bit i-ésimo del byte
     unsigned char bit = (byte >> (7 - i)) & 1;
 
-    if (startIdx < 50) {
-      std::cout << coefficients[dataIdx + i] << " -> ";
-    }
     // Incrustar el bit en el coeficiente correspondiente
     coefficients[coefIdx] = embedLSB(coefficients[coefIdx], bit, scaleFactor);
-    // coefficients[dataIdx + i] =
-    //     embedLSB(coefficients[dataIdx + i], bit, scaleFactor);
-
-    if (startIdx < 50) {
-      std::cout << coefficients[coefIdx] << " = ";
-      std::cout << static_cast<unsigned int>(bit) << ", ";
-      if (i == 7) {
-        std::cout << " -> " << static_cast<unsigned int>(byte) << ", ";
-      }
-    }
   }
 }
 
@@ -67,17 +54,11 @@ unsigned char LSBHandler::extractByteFromCoefficients(
 
   for (int i = 0; i < 8; ++i) {
     int coefIdx = sequence[dataIdx + i];
+
     // Extraer el LSB y colocarlo en la posición adecuada
     unsigned char bit = extractLSB(coefficients[coefIdx], scaleFactor);
-    // unsigned char bit = extractLSB(coefficients[dataIdx + i], scaleFactor);
+
     byte |= (bit << (7 - i));
-    if (startIdx < 50) {
-      std::cout << coefficients[coefIdx] << " = ";
-      std::cout << static_cast<unsigned int>(bit) << ", ";
-      if (i == 7) {
-        std::cout << " -> " << static_cast<unsigned int>(byte) << ", ";
-      }
-    }
   }
 
   return byte;
@@ -94,9 +75,6 @@ void LSBHandler::embedData(const std::vector<int> &sequence,
 
   // Recorrer cada byte de los datos
   while (coefIndex < dataToEmbed.size() && dataIndex + 8 <= sequence.size()) {
-    if (coefIndex < 50) {
-      std::cout << coefIndex << ": ";
-    }
     // Incrustar el byte en los coeficientes
     embedByteInCoefficients(sequence, coefficients, coefIndex, dataIndex,
                             dataToEmbed[coefIndex], scaleFactor);
@@ -126,9 +104,7 @@ LSBHandler::extractData(const std::vector<int> &sequence, double *coefficients,
   // Recuperar datos de los coeficientes
   while (extractedData.size() < dataSize && dataIndex + 8 <= sequence.size()) {
     size_t currentDataIdx = dataIndex;
-    if (coefIndex < 50) {
-      std::cout << coefIndex << ": ";
-    }
+
     // Extraer un byte de los coeficientes
     extractedData.push_back(extractByteFromCoefficients(
         sequence, coefficients, coefIndex, currentDataIdx, scaleFactor));

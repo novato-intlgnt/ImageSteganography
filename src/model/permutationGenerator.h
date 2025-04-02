@@ -1,10 +1,11 @@
 #ifndef CHAOS_GENERATOR_H
 #define CHAOS_GENERATOR_H
 
+#include <cstdint>
 #include <stdexcept>
 #include <vector>
 
-class ChaosGenerator {
+class PermuteGenerator {
 public:
   /**
    * Generate a chaotic sequence using the logistic map.
@@ -13,14 +14,14 @@ public:
    * @param length Length of the chaotic sequence to generate.
    * @return A vector containing the chaotic sequence.
    */
-  static std::tuple<std::vector<int>, double, double>
-  generateRandomSequence(int startCoef, int endCoef, int length);
+  static std::tuple<std::vector<int>, uint64_t>
+  generatePermutation(int startCoef, int endCoef, int length);
 
-  static std::vector<int> regenerateSequence(int startCoef, int endCoef,
-                                             double seed, double r, int length);
+  static std::vector<int> regeneratePermutation(int startCoef, int endCoef,
+                                                uint64_t seed, size_t length);
 
 private:
-  ChaosGenerator() = default; // Prevent instantiation
+  PermuteGenerator() = default; // Prevent instantiation
 };
 
 #endif // CHAOS_GENERATOR_H

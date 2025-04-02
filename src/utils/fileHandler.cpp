@@ -121,8 +121,7 @@ void FileHandler::saveAudioData(const std::string &outputPath,
 
 void FileHandler::saveBinaryData(const std::string &filePath,
                                  const std::vector<int> &dataKey, int rows,
-                                 int cols, size_t dataSize, double seed,
-                                 double r) {
+                                 int cols, size_t dataSize, uint64_t seed) {
   std::ofstream file(filePath, std::ios::binary);
   if (!file) {
     throw std::runtime_error(

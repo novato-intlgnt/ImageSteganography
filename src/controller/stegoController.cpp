@@ -15,13 +15,12 @@ bool StegoController::startEmbedding(const std::string &videoFile,
       FileHandler::listBits(imageFile);
 
   int levels = 4;
-  FileHandler::imageReconstruction(listBits, "./../image.png");
   auto [key, height, width] = CellularAutomaton::rule30(listBits);
   CellularAutomaton::encryptBlocks(listBits, key, "E");
 
   auto imageData = DataProcessor::colorToBytes(listBits);
 
-  int bitsSize = height * width * 24;
+  int bitsLength = height * width * 24;
   // bool resAudio = FileHandler::extractAudio(videoFile, "./../audio.wav");
 
   int sampleRate, channels, totalSamples;
@@ -37,22 +36,22 @@ bool StegoController::startEmbedding(const std::string &videoFile,
 
   // Incrustar datos
   // AudioProcessor::embedDataInAudio(audioData, imageData, channels);
-  auto [seed, r] =
-      AudioProcessor::embedDataInAudio(audioData, imageData, levels, bitsSize);
+  auto seed = AudioProcessor::embedDataInAudio(audioData, imageData, levels,
+                                               bitsLength);
 
   size_t dataSize = imageData.size();
   // std::vector<unsigned char> recoveredData =
   //     AudioProcessor::recoverDataFromAudio(audioData, channels, dataSize);
   std::vector<unsigned char> recoveredData =
-      AudioProcessor::recoverDataFromAudio(audioData, dataSize, seed, r,
-                                           bitsSize);
+      AudioProcessor::recoverDataFromAudio(audioData, dataSize, seed,
+                                           bitsLength);
   std::vector<std::vector<std::vector<std::string>>> codedData =
       DataProcessor::bytesToColor(recoveredData, height, width);
 
   CellularAutomaton::encryptBlocks(codedData, key, "D");
 
   FileHandler::saveBinaryData("./../data.bin", key, height, width, dataSize,
-                              seed, r);
+                              seed);
 
   FileHandler::imageReconstruction(listBits, "./../imageCoded.png");
   // Guardar audio modificado
@@ -64,15 +63,6 @@ bool StegoController::startEmbedding(const std::string &videoFile,
             << " channels.\n"
             << " image has " << dataSize;
 
-  for (int i = 0; i < 256; i++) {
-    if (imageData[i] != recoveredData[i]) {
-      printf("Idx: %d -> A: %d, B: %d\n", i,
-             static_cast<unsigned int>(imageData[i]),
-             static_cast<unsigned int>(recoveredData[i]));
-    } else {
-      printf("Idx: %d -> C: %d\n", i, static_cast<unsigned int>(imageData[i]));
-    }
-  }
   // return resImg && resAudio;
   return true;
 }
