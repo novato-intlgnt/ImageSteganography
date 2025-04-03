@@ -17,6 +17,7 @@ find_package(SndFile REQUIRED)
 
 include_directories(${CMAKE_SOURCE_DIR}/lib/wavelib/bin/include)
 include_directories(${CMAKE_SOURCE_DIR}/lib/pcg-cpp/include)
+include_directories(${CMAKE_SOURCE_DIR}/lib/eigen)
 
 # Especificar la ubicación de la biblioteca
 add_library(wavelib STATIC IMPORTED)
@@ -40,6 +41,8 @@ set(PROJECT_SOURCES
     src/model/dataProcessor.h
     src/model/permutationGenerator.cpp
     src/model/permutationGenerator.h
+    src/model/imageCompressor.cpp
+    src/model/imageCompressor.h
     src/view/mainwindow.cpp
     src/view/mainwindow.h
     src/view/mainwindow.ui

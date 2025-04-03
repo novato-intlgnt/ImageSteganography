@@ -14,7 +14,6 @@ public:
   static std::vector<std::vector<std::vector<std::string>>>
   listBits(const std::string &imagePath);
   // Reconstructs the image from the list of bits and saves it
-  //
   static void imageReconstruction(
       const std::vector<std::vector<std::vector<std::string>>> &listBits,
       const std::string &savePath);

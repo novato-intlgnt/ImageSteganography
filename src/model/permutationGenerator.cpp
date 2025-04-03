@@ -33,9 +33,6 @@ PermuteGenerator::generatePermutation(int startCoef, int endCoef, int length) {
     int j = dist(rng);
     std::swap(sequence[i], sequence[j]);
   }
-  for (int i = 0; i < 1299; i++) {
-    std::cout << sequence[i] << " ";
-  }
 
   return {sequence, seed}; // Retorna la permutación y la semilla utilizada
 }
