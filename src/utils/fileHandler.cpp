@@ -34,6 +34,32 @@ FileHandler::listBits(const std::string &imagePath) {
   return listBits;
 }
 
+std::vector<std::vector<std::vector<double>>>
+FileHandler::imageToRGBMatrix(const cv::Mat &img) {
+  std::vector<std::vector<std::vector<double>>> matrix(
+      3); // 3 canales (R, G, B)
+
+  // Inicializamos la matriz con el tamaño adecuado
+  matrix[0] = std::vector<std::vector<double>>(
+      img.rows, std::vector<double>(img.cols)); // Canal R
+  matrix[1] = std::vector<std::vector<double>>(
+      img.rows, std::vector<double>(img.cols)); // Canal G
+  matrix[2] = std::vector<std::vector<double>>(
+      img.rows, std::vector<double>(img.cols)); // Canal B
+
+#pragma omp parallel for collapse(2)
+  for (int i = 0; i < img.rows; i++) {
+    for (int j = 0; j < img.cols; j++) {
+      cv::Vec3b pixel = img.at<cv::Vec3b>(i, j);       // Extraemos el pixel RGB
+      matrix[0][i][j] = static_cast<double>(pixel[2]); // R
+      matrix[1][i][j] = static_cast<double>(pixel[1]); // G
+      matrix[2][i][j] = static_cast<double>(pixel[0]); // B
+    }
+  }
+
+  return matrix;
+}
+
 bool FileHandler::extractAudio(const std::string &videoPath,
                                const std::string &outputAudioPath) {
   std::string command =
@@ -208,11 +234,6 @@ void FileHandler::imageReconstruction(
   }
 
   // Guardar imagen en formato sin compresi�n
-  if (savePath == "E") {
-    cv::imwrite(savePath, image);
-    std::cout << "Imagen cifrada guardada." << std::endl;
-  } else {
-    cv::imwrite(savePath, image);
-    std::cout << "Imagen descifrada guardada." << std::endl;
-  }
+  cv::imwrite(savePath, image);
+  std::cout << "Imagen descifrada guardada." << std::endl;
 }

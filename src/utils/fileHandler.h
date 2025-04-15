@@ -13,6 +13,9 @@ public:
   // Converts the image into a list of bits
   static std::vector<std::vector<std::vector<std::string>>>
   listBits(const std::string &imagePath);
+  static std::vector<std::vector<std::vector<double>>>
+  imageToRGBMatrix(const cv::Mat &img);
+
   // Reconstructs the image from the list of bits and saves it
   static void imageReconstruction(
       const std::vector<std::vector<std::vector<std::string>>> &listBits,
