@@ -19,6 +19,9 @@ public:
   std::vector<std::vector<std::string>>
   applySVD(const std::vector<std::vector<double>> &channelData);
 
+  Eigen::MatrixXd applySVDInverse(const Eigen::MatrixXd &U,
+                                  const Eigen::MatrixXd &S,
+                                  const Eigen::MatrixXd &V);
   // Función para realizar la Transformada Wavelet Discreta (DWT)
   std::vector<std::vector<double>>
   applyDWT(const std::vector<std::vector<double>> &imageData, int levels);

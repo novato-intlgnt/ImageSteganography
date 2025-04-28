@@ -112,3 +112,11 @@ ImageCompressor::applySVD(const std::vector<std::vector<double>> &channelData) {
 
   return svdResult;
 }
+
+Eigen::MatrixXd ImageCompressor::applySVDInverse(const Eigen::MatrixXd &U,
+                                                 const Eigen::MatrixXd &S,
+                                                 const Eigen::MatrixXd &V) {
+  // Reconstruir la imagen aproximada usando las matrices U, S y V
+  Eigen::MatrixXd reconstructedImage = U * S * V.transpose();
+  return reconstructedImage;
+}
