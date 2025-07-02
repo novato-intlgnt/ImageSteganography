@@ -3,6 +3,7 @@
 #include "./../model/cellularAutomaton.h"
 #include "./../model/dataProcessor.h"
 #include "./../utils/fileHandler.h"
+#include "./../utils/metrics.h"
 #include <iostream>
 #include <string>
 #include <vector>
@@ -15,13 +16,17 @@ bool StegoController::startEmbedding(const std::string &videoFile,
       FileHandler::listBits(imageFile);
 
   int levels = 4;
-  auto [key, height, width] = CellularAutomaton::rule30(listBits);
-  CellularAutomaton::encryptBlocks(listBits, key, "E");
+  // auto [key, height, width] = CellularAutomaton::rule30(listBits);
+  // CellularAutomaton::encryptBlocks(listBits, key, "E");
+  //
+  auto [key, height, width] = Metrics::measure(
+      "Generating key with Rule 30", CellularAutomaton::rule30, listBits);
+  Metrics::measure("Encrypting blocks with Rule 30 key",
+                   CellularAutomaton::encryptBlocks, listBits, key, "E");
 
   auto imageData = DataProcessor::colorToBytes(listBits);
 
   int bitsLength = height * width * 24;
-  // bool resAudio = FileHandler::extractAudio(videoFile, "./../audio.wav");
 
   int sampleRate, channels, totalSamples;
 
@@ -36,15 +41,22 @@ bool StegoController::startEmbedding(const std::string &videoFile,
 
   // Incrustar datos
   // AudioProcessor::embedDataInAudio(audioData, imageData, channels);
-  auto seed = AudioProcessor::embedDataInAudio(audioData, imageData, levels,
-                                               bitsLength);
+  // auto seed = AudioProcessor::embedDataInAudio(audioData, imageData, levels,
+  //                                              bitsLength);
+  auto seed = Metrics::measure("Embeding the image bits in audio",
+                               AudioProcessor::embedDataInAudio, audioData,
+                               imageData, levels, bitsLength);
 
   size_t dataSize = imageData.size();
   // std::vector<unsigned char> recoveredData =
   //     AudioProcessor::recoverDataFromAudio(audioData, channels, dataSize);
+  // std::vector<unsigned char> recoveredData =
+  //     AudioProcessor::recoverDataFromAudio(audioData, dataSize, seed,
+  //                                          bitsLength);
   std::vector<unsigned char> recoveredData =
-      AudioProcessor::recoverDataFromAudio(audioData, dataSize, seed,
-                                           bitsLength);
+      Metrics::measure("Recovering the image bits from audio",
+                       AudioProcessor::recoverDataFromAudio, audioData,
+                       dataSize, seed, bitsLength);
   std::vector<std::vector<std::vector<std::string>>> codedData =
       DataProcessor::bytesToColor(recoveredData, height, width);
 

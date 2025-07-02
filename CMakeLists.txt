@@ -15,14 +15,13 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Widgets)
 find_package(OpenCV REQUIRED)
 find_package(SndFile REQUIRED)
 
-include_directories(${CMAKE_SOURCE_DIR}/lib/wavelib/bin/include)
+include_directories(${CMAKE_SOURCE_DIR}/lib/wavelib/header)
 include_directories(${CMAKE_SOURCE_DIR}/lib/pcg-cpp/include)
-include_directories(${CMAKE_SOURCE_DIR}/lib/eigen)
 
 # Especificar la ubicación de la biblioteca
 add_library(wavelib STATIC IMPORTED)
 set_target_properties(wavelib PROPERTIES
-    IMPORTED_LOCATION ${CMAKE_SOURCE_DIR}/lib/wavelib/bin/lib/libwavelib.a
+    IMPORTED_LOCATION ${CMAKE_SOURCE_DIR}/lib/wavelib/src/libwavelib.a
 )
 # Fuentes del proyecto
 set(PROJECT_SOURCES
@@ -41,13 +40,14 @@ set(PROJECT_SOURCES
     src/model/dataProcessor.h
     src/model/permutationGenerator.cpp
     src/model/permutationGenerator.h
-    src/model/imageCompressor.cpp
-    src/model/imageCompressor.h
+    # src/model/lpcCompressorr.cpp
+    # src/model/lpcCompressor.h
     src/view/mainwindow.cpp
     src/view/mainwindow.h
     src/view/mainwindow.ui
     src/utils/fileHandler.cpp
     src/utils/fileHandler.h
+    src/utils/metrics.h
 )
 
 # Configuración del ejecutable
