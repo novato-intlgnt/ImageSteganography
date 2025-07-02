@@ -4,6 +4,8 @@
 #include "./../model/dataProcessor.h"
 #include "./../utils/fileHandler.h"
 #include "./../utils/metrics.h"
+#include <bitset>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -12,7 +14,7 @@ StegoController::StegoController() {}
 
 bool StegoController::startEmbedding(const std::string &videoFile,
                                      const std::string &imageFile) {
-  std::vector<std::vector<std::vector<std::string>>> listBits =
+  std::vector<std::vector<std::vector<std::bitset<8>>>> listBits =
       FileHandler::listBits(imageFile);
 
   int levels = 4;
@@ -33,6 +35,8 @@ bool StegoController::startEmbedding(const std::string &videoFile,
   // Cargar audio
   auto audioData =
       FileHandler::loadAudioData(videoFile, sampleRate, channels, totalSamples);
+  std::filesystem::path p(videoFile);
+  std::string fileName = p.stem().string();
   bool suitable = DataProcessor::isAudioSuitableForEmbedding(
       totalSamples, levels, width, height);
   if (!suitable) {
@@ -57,7 +61,7 @@ bool StegoController::startEmbedding(const std::string &videoFile,
       Metrics::measure("Recovering the image bits from audio",
                        AudioProcessor::recoverDataFromAudio, audioData,
                        dataSize, seed, bitsLength);
-  std::vector<std::vector<std::vector<std::string>>> codedData =
+  std::vector<std::vector<std::vector<std::bitset<8>>>> codedData =
       DataProcessor::bytesToColor(recoveredData, height, width);
 
   CellularAutomaton::encryptBlocks(codedData, key, "D");
@@ -65,14 +69,16 @@ bool StegoController::startEmbedding(const std::string &videoFile,
   FileHandler::saveBinaryData("./../data.bin", key, height, width, dataSize,
                               seed);
 
-  FileHandler::imageReconstruction(listBits, "./../imageCoded.png");
+  FileHandler::imageReconstruction(listBits, "./../proofs/imageCoded_" +
+                                                 fileName + ".png");
   // Guardar audio modificado
-  FileHandler::saveAudioData("./../audioEnc.wav", audioData, sampleRate,
-                             channels);
+  FileHandler::saveAudioData("./../proofs/" + fileName + "Enc.wav", audioData,
+                             sampleRate, channels);
 
-  FileHandler::imageReconstruction(codedData, "./../imageDecoded.png");
-  std::cout << "Audio saved to " << "./../audioEnc.wav" << " with " << channels
-            << " channels.\n"
+  FileHandler::imageReconstruction(codedData, "./../proofs/imageDecoded_" +
+                                                  fileName + ".png");
+  std::cout << "Audio saved to " << "./../proofs/" + fileName + "Encs.wav"
+            << " with " << channels << " channels.\n"
             << " image has " << dataSize;
 
   // return resImg && resAudio;

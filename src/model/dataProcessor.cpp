@@ -5,34 +5,37 @@
 #include <stdexcept>
 
 std::vector<unsigned char> DataProcessor::colorToBytes(
-    const std::vector<std::vector<std::vector<std::string>>> &listBits) {
-  std::vector<unsigned char> byteList;
-  byteList.reserve(listBits.size() * listBits[0].size() * 3);
+    const std::vector<std::vector<std::vector<std::bitset<8>>>> &listBits) {
+  std::vector<unsigned char> list_wb;
+  int rows = listBits.size();
+  int cols = listBits[0].size();
 
-  for (const auto &row : listBits) {
-    for (const auto &col : row) {
-      for (const auto &channel : col) {
-        byteList.push_back(
-            static_cast<unsigned char>(std::bitset<8>(channel).to_ulong()));
+  for (int i = 0; i < rows; i++) {
+    for (int j = 0; j < cols; j++) {
+      for (int channel = 0; channel < 3; channel++) {
+        unsigned char value =
+            static_cast<unsigned char>(listBits[i][j][channel].to_ulong());
+        list_wb.push_back(value);
       }
     }
   }
 
-  return byteList;
+  return list_wb;
 }
 
-std::vector<std::vector<std::vector<std::string>>>
+std::vector<std::vector<std::vector<std::bitset<8>>>>
 DataProcessor::bytesToColor(const std::vector<unsigned char> &byteList,
                             int rows, int cols) {
-  std::vector<std::vector<std::vector<std::string>>> listBits(
-      rows, std::vector<std::vector<std::string>>(
-                cols, std::vector<std::string>(3, "")));
+  std::vector<std::vector<std::vector<std::bitset<8>>>> listBits(
+      rows, std::vector<std::vector<std::bitset<8>>>(
+                cols, std::vector<std::bitset<8>>(3)));
 
-  size_t counter = 0;
-  for (int i = 0; i < rows; ++i) {
-    for (int j = 0; j < cols; ++j) {
-      for (int k = 0; k < 3; ++k) {
-        listBits[i][j][k] = std::bitset<8>(byteList[counter++]).to_string();
+  int contador = 0;
+  for (int i = 0; i < rows; i++) {
+    for (int j = 0; j < cols; j++) {
+      for (int channel = 0; channel < 3; channel++) {
+        listBits[i][j][channel] = std::bitset<8>(byteList[contador]);
+        contador++;
       }
     }
   }

@@ -6,62 +6,50 @@
 #include <vector>
 
 std::tuple<std::vector<int>, int, int> CellularAutomaton::rule30(
-    const std::vector<std::vector<std::vector<std::string>>> &listBits) {
+    const std::vector<std::vector<std::vector<std::bitset<8>>>> &List_bits) {
   static const std::unordered_map<std::string, char> regla30 = {
       {"111", '0'}, {"110", '0'}, {"101", '0'}, {"100", '0'},
       {"011", '1'}, {"010", '1'}, {"001", '1'}, {"000", '1'}};
-  int rows = listBits.size();
-  int cols = listBits[0].size();
+
+  int rows = List_bits.size();
+  int cols = List_bits[0].size();
   const int num_rules = rows * cols;
   const int num_rules_8 = (rows * cols) / 2;
   std::srand(std::time(0));
 
-  std::string List_base = "";
-  std::string List_base_new = "";
-
+  std::vector<char> List_base;
   std::string num_iterations = "";
-  if (num_rules_8 % 2 == 0) {
-#pragma omp parallel for
-    for (int i = 0; i < num_rules_8; i++) {
-      int k = rand() % rows, j = rand() % rows;
-#pragma omp critical
-      List_base += listBits[k][j][0];
+
+  for (int k = 0; k < num_rules_8; k++) {
+    int i = rand() % rows;
+    int j = rand() % cols;
+
+    for (int b = 0; b < 8; b++) {
+      List_base.push_back(List_bits[i][j][0][7 - b] ? '1' : '0');
     }
-  } else {
-#pragma omp parallel for
-    for (int i = 0; i < num_rules_8; i++) {
-      if (i != num_rules_8 - 1) {
-        int k = rand() % rows, j = rand() % rows;
-#pragma omp critical
-        List_base += listBits[k][j][0];
-      } else {
-        int k = rand() % rows, j = rand() % rows;
-#pragma omp critical
-        List_base += (listBits[k][j][0] + listBits[k][j][0].substr(0, 4));
-        num_iterations += listBits[j][k][0].substr(0, 4);
+    if ((k == num_rules_8 - 1) && num_rules_8 % 2 != 0) {
+      for (int b = 0; b < 4; b++) {
+        char bit = List_bits[i][j][0][7 - b] ? '1' : '0';
+        List_base.push_back(bit);
+        num_iterations += bit;
       }
     }
   }
 
-  std::bitset<4> iterations(num_iterations);
-  unsigned long base_10_iterations = iterations.to_ullong();
+  std::bitset<4> iter_bits(num_iterations);
+  int base_10_iterations = static_cast<int>(iter_bits.to_ullong());
 
-#pragma omp parallel for
-  for (int j = 0; j < base_10_iterations; j++) {
-    List_base_new = ""; // Reset List_base_new before each iteration
+  std::vector<char> List_base_new(List_base.size());
+
+  for (int step = 0; step < base_10_iterations; step++) {
 #pragma omp parallel for
     for (int i = 0; i < List_base.size(); i++) {
-      std::string vecindad;
-      vecindad.reserve(3);
-
-      // Correcci�n para manejo de bordes
-
-      vecindad += (i > 0) ? List_base[i - 1] : List_base[List_base.size() - 1];
-      vecindad += List_base[i];
-      vecindad += (i < List_base.size() - 1) ? List_base[i + 1] : List_base[0];
-
-#pragma omp critical
-      List_base_new += regla30.at(vecindad);
+      char left = (i > 0) ? List_base[i - 1] : List_base.back();
+      char mid = List_base[i];
+      char right =
+          (i < List_base.size() - 1) ? List_base[i + 1] : List_base.front();
+      std::string vecindad = {left, mid, right};
+      List_base_new[i] = regla30.at(vecindad);
     }
     List_base = List_base_new;
   }
@@ -69,111 +57,72 @@ std::tuple<std::vector<int>, int, int> CellularAutomaton::rule30(
   std::vector<int> index_encriptation;
   index_encriptation.reserve(num_rules);
 
-  // Asegurar indices correctos
-#pragma omp parallel for
   for (int i = 0; i < num_rules; i++) {
-    std::string index_string;
+    std::string bits = "";
     for (int j = 0; j < 4 && (i * 4 + j) < List_base.size(); j++) {
-      if (i * 4 + j < List_base.size()) {
-        index_string += List_base[i * 4 + j];
-      }
+      bits += List_base[i * 4 + j];
     }
-    while (index_string.size() < 4) {
-      index_string += '0';
-    }
-#pragma omp critical
-    index_encriptation.push_back(std::bitset<4>(index_string).to_ulong() % 16);
+    while (bits.size() < 4)
+      bits += '0';
+    index_encriptation.push_back(std::bitset<4>(bits).to_ulong() % 16);
   }
   return {index_encriptation, rows, cols};
 }
 
 void CellularAutomaton::encryptBlocks(
-    std::vector<std::vector<std::vector<std::string>>> &listBits,
-    const std::vector<int> &key, const std::string &action) {
-  std::cout << "Primeros pixeles antes: \n";
-  std::cout << listBits[0][0][0] << std::endl;
-  std::cout << listBits[1][0][1] << std::endl;
-  std::cout << listBits[2][0][2] << std::endl;
+    std::vector<std::vector<std::vector<std::bitset<8>>>> &List_bits,
+    const std::vector<int> &key, const std::string &accion) {
 
-  // Definici�n de reglas de encriptaci�n.
-  std::map<char, std::map<std::string, char>> rules;
-  rules['a'] = {{"111", '0'}, {"110", '0'}, {"101", '0'}, {"100", '0'},
-                {"011", '1'}, {"010", '1'}, {"001", '1'}, {"000", '1'}};
-  rules['c'] = {{"111", '0'}, {"110", '1'}, {"101", '0'}, {"100", '1'},
-                {"011", '0'}, {"010", '1'}, {"001", '0'}, {"000", '1'}};
-  rules['C'] = {{"111", '1'}, {"110", '0'}, {"101", '1'}, {"100", '0'},
-                {"011", '1'}, {"010", '0'}, {"001", '1'}, {"000", '0'}};
-  rules['A'] = {{"111", '1'}, {"110", '1'}, {"101", '1'}, {"100", '1'},
-                {"011", '0'}, {"010", '0'}, {"001", '0'}, {"000", '0'}};
-  rules['B'] = {{"111", '1'}, {"110", '1'}, {"101", '0'}, {"100", '0'},
-                {"011", '1'}, {"010", '1'}, {"001", '0'}, {"000", '0'}};
-  rules['b'] = {{"111", '0'}, {"110", '0'}, {"101", '1'}, {"100", '1'},
-                {"011", '0'}, {"010", '0'}, {"001", '1'}, {"000", '1'}};
+  std::map<char, std::array<bool, 8>> rules = {
+      {'a', {1, 1, 1, 1, 0, 0, 0, 0}}, {'c', {1, 0, 1, 0, 1, 0, 1, 0}},
+      {'C', {0, 1, 0, 1, 0, 1, 0, 1}}, {'A', {0, 0, 0, 0, 1, 1, 1, 1}},
+      {'B', {0, 0, 1, 1, 0, 0, 1, 1}}, {'b', {1, 1, 0, 0, 1, 1, 0, 0}}};
 
-  // Definici�n de las reglas compuestas para la encriptaci�n.
-  std::map<int, std::map<std::string, std::string>> rule_comp;
-  rule_comp[0] = {{"E", "AAAaaAaa"}, {"D", "CCccCccC"}};
-  rule_comp[1] = {{"E", "AaaAaaAA"}, {"D", "ccCccCCC"}};
-  rule_comp[2] = {{"E", "aAaaAAAa"}, {"D", "CccCCCcc"}};
-  rule_comp[3] = {{"E", "aaAAAaaA"}, {"D", "cCCCccCc"}};
-  rule_comp[4] = {{"E", "CCcCCccc"}, {"D", "aAAaAAaa"}};
-  rule_comp[5] = {{"E", "ccCCcCCc"}, {"D", "aaaAAaAA"}};
-  rule_comp[6] = {{"E", "CcccCCcC"}, {"D", "AAaaaAAa"}};
-  rule_comp[7] = {{"E", "cCCcccCC"}, {"D", "AaAAaaaA"}};
-  rule_comp[8] = {{"E", "BBbBCaca"}, {"D", "BBbBcAca"}};
-  rule_comp[9] = {{"E", "bcABcABb"}, {"D", "bCaBCaBb"}};
-  rule_comp[10] = {{"E", "CabbBCaB"}, {"D", "cAbbBcAB"}};
-  rule_comp[11] = {{"E", "bBCabbCA"}, {"D", "bBcAbbCA"}};
-  rule_comp[12] = {{"E", "bcACAbbB"}, {"D", "bCaCAbbB"}};
-  rule_comp[13] = {{"E", "bBbcACAb"}, {"D", "bBbCaCAb"}};
-  rule_comp[14] = {{"E", "CABcaBbb"}, {"D", "CABcaBbb"}};
-  rule_comp[15] = {{"E", "BbcAbcAB"}, {"D", "BbCabCaB"}};
+  std::map<int, std::map<std::string, std::string>> rule_comp = {
+      {0, {{"E", "AAAaaAaa"}, {"D", "CCccCccC"}}},
+      {1, {{"E", "AaaAaaAA"}, {"D", "ccCccCCC"}}},
+      {2, {{"E", "aAaaAAAa"}, {"D", "CccCCCcc"}}},
+      {3, {{"E", "aaAAAaaA"}, {"D", "cCCCccCc"}}},
+      {4, {{"E", "CCcCCccc"}, {"D", "aAAaAAaa"}}},
+      {5, {{"E", "ccCCcCCc"}, {"D", "aaaAAaAA"}}},
+      {6, {{"E", "CcccCCcC"}, {"D", "AAaaaAAa"}}},
+      {7, {{"E", "cCCcccCC"}, {"D", "AaAAaaaA"}}},
+      {8, {{"E", "BBbBCaca"}, {"D", "BBbBcAca"}}},
+      {9, {{"E", "bcABcABb"}, {"D", "bCaBCaBb"}}},
+      {10, {{"E", "CabbBCaB"}, {"D", "cAbbBcAB"}}},
+      {11, {{"E", "bBCabbCA"}, {"D", "bBcAbbCA"}}},
+      {12, {{"E", "bcACAbbB"}, {"D", "bCaCAbbB"}}},
+      {13, {{"E", "bBbcACAb"}, {"D", "bBbCaCAb"}}},
+      {14, {{"E", "CABcaBbb"}, {"D", "CABcaBbb"}}},
+      {15, {{"E", "BbcAbcAB"}, {"D", "BbCabCaB"}}}};
 
-  int cols = listBits[0].size();
-  int rows = listBits.size();
+  int rows = List_bits.size();
+  int cols = List_bits[0].size();
+  const int NUM_ITERATIONS = 13;
 
+  for (int iter = 0; iter < NUM_ITERATIONS; iter++) {
 #pragma omp parallel for collapse(2)
-  for (int iteration = 0; iteration < 7; iteration++) {
-    int count = 0;
     for (int i = 0; i < rows; i++) {
       for (int j = 0; j < cols; j++) {
         for (int k = 0; k < 3; k++) {
-          // Tomamos el estado del p�xel en la imagen
-          std::string base_states = listBits[i][j][k];
-          std::string evol_states = "";
+          std::bitset<8> original = List_bits[i][j][k];
+          std::bitset<8> evolved;
 
-          // Obtenemos la cadena de reglas correspondiente de acuerdo al valor
-          // de la clave
-          std::string cadena_rule = rule_comp[key[count]][action];
+          int count = i * cols + j;
+          const std::string &reglas =
+              rule_comp.at(key[count % key.size()])[accion];
 
-          // Procesamos cada bit del estado base
-          for (int l = 0; l < base_states.size(); l++) {
-            std::string vecindad = "";
-            vecindad.reserve(3);
-
-            // Correcci�n para el manejo de bordes en base_states
-            vecindad +=
-                (l > 0) ? base_states[l - 1]
-                        : base_states.back(); // Primer bit: vecino a la
-                                              // izquierda o �ltimo de la cadena
-            vecindad += base_states[l]; // Bit actual
-            vecindad += (l < base_states.size() - 1)
-                            ? base_states[l + 1]
-                            : base_states[0]; // �ltimo bit: vecino a la derecha
-                                              // o primero de la cadena
-
-            // Aplicamos la regla de acuerdo con la cadena de la regla compuesta
-            evol_states += rules[cadena_rule[l]][vecindad];
+          for (int b = 0; b < 8; b++) {
+            bool left = (b > 0) ? original[b - 1] : original[7];
+            bool mid = original[b];
+            bool right = (b < 7) ? original[b + 1] : original[0];
+            int index = (left << 2) | (mid << 1) | right;
+            evolved[b] = rules[reglas[b]][index];
           }
-          listBits[i][j][k] = evol_states;
+
+          List_bits[i][j][k] = evolved;
         }
-        count++; // Incrementamos el �ndice de la clave para el siguiente p�xel
       }
     }
   }
-
-  std::cout << "Primeros pixeles evolucionados: \n";
-  std::cout << listBits[0][0][0] << std::endl;
-  std::cout << listBits[1][0][1] << std::endl;
-  std::cout << listBits[2][0][2] << std::endl;
 }

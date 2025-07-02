@@ -14,24 +14,23 @@ cv::Mat FileHandler::imageProcess(const std::string &imagePath) {
   return image;
 }
 
-std::vector<std::vector<std::vector<std::string>>>
+std::vector<std::vector<std::vector<std::bitset<8>>>>
 FileHandler::listBits(const std::string &imagePath) {
   cv::Mat img = imageProcess(imagePath);
-  std::vector<std::vector<std::vector<std::string>>> listBits(
-      img.rows, std::vector<std::vector<std::string>>(
-                    img.cols, std::vector<std::string>(3, "")));
+  std::vector<std::vector<std::vector<std::bitset<8>>>> List_bit(
+      img.rows, std::vector<std::vector<std::bitset<8>>>(
+                    img.cols, std::vector<std::bitset<8>>(3)));
 
 #pragma omp parallel for collapse(2)
   for (int i = 0; i < img.rows; i++) {
     for (int j = 0; j < img.cols; j++) {
       cv::Vec3b pixel = img.at<cv::Vec3b>(i, j);
       for (int k = 0; k < 3; k++) {
-        std::bitset<8> binaryValue(pixel[k]);
-        listBits[i][j][k] = binaryValue.to_string();
+        List_bit[i][j][k] = std::bitset<8>(pixel[k]);
       }
     }
   }
-  return listBits;
+  return List_bit;
 }
 
 bool FileHandler::extractAudio(const std::string &videoPath,
@@ -177,42 +176,26 @@ FileHandler::extractBinaryData(const std::string &filePath) {
 }
 
 void FileHandler::imageReconstruction(
-    const std::vector<std::vector<std::vector<std::string>>> &List_bits,
+    const std::vector<std::vector<std::vector<std::bitset<8>>>> &List_bits,
     const std::string &savePath) {
-#pragma omp parallel for collapse(2) schedule(dynamic)
   int width = List_bits[0].size();
   int height = List_bits.size();
   cv::Mat image = cv::Mat::zeros(width, height, CV_8UC3);
-  for (int i = 0; i < height; i++) {
-    for (int j = 0; j < width; j++) {
+
+  for (int i = 0; i < image.rows; i++) {
+    for (int j = 0; j < image.cols; j++) {
       cv::Vec3b &pixel = image.at<cv::Vec3b>(i, j);
       for (int k = 0; k < 3; k++) {
-        const std::string &binary_str = List_bits[i][j][k];
-
-        if (binary_str.size() != 8) {
-
-          std::cerr << "Error: Cadena binaria no tiene 8 bits." << std::endl;
-          return;
-        }
-
-        unsigned char value = 0;
-        for (size_t l = 0; l < binary_str.size(); l++) {
-          if (binary_str[l] == '1') {
-            value |= (1 << (7 - l));
-          }
-        }
-
-        pixel[k] = value;
+        pixel[k] = static_cast<uchar>(List_bits[i][j][k].to_ulong());
       }
     }
   }
 
-  // Guardar imagen en formato sin compresi�n
   if (savePath == "E") {
     cv::imwrite(savePath, image);
-    std::cout << "Imagen cifrada guardada." << std::endl;
+    std::cout << "Imagen cifrada guardada.\n";
   } else {
     cv::imwrite(savePath, image);
-    std::cout << "Imagen descifrada guardada." << std::endl;
+    std::cout << "Imagen descifrada guardada.\n";
   }
 }

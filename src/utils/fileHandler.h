@@ -1,6 +1,7 @@
 #ifndef FILEHANDLER_H
 #define FILEHANDLER_H
 
+#include <bitset>
 #include <opencv2/opencv.hpp> // Usado para manejar archivos de imagen
 #include <string>
 #include <tuple>
@@ -11,11 +12,11 @@ public:
   static cv::Mat imageProcess(const std::string &imagePath);
 
   // Converts the image into a list of bits
-  static std::vector<std::vector<std::vector<std::string>>>
+  static std::vector<std::vector<std::vector<std::bitset<8>>>>
   listBits(const std::string &imagePath);
   // Reconstructs the image from the list of bits and saves it
   static void imageReconstruction(
-      const std::vector<std::vector<std::vector<std::string>>> &listBits,
+      const std::vector<std::vector<std::vector<std::bitset<8>>>> &listBits,
       const std::string &savePath);
 
   // Lee el archivo de audio en formato WAV y lo carga en un vector de
