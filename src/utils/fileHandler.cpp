@@ -117,7 +117,21 @@ void FileHandler::saveAudioData(const std::string &outputPath,
 
   std::cout << "Audio file saved successfully: " << outputPath << std::endl;
 }
+void FileHandler::saveBinaryKey(const std::string &filePath,
+                                const std::vector<int> &dataKey) {
+  std::ofstream file(filePath, std::ios::binary);
+  if (!file) {
+    throw std::runtime_error(
+        "Error: Could not open file to save binary data at " + filePath);
+  }
 
+  // Guardar clave
+  file.write(reinterpret_cast<const char *>(dataKey.data()),
+             dataKey.size() * sizeof(int));
+
+  file.close();
+  std::cout << "Data successfully saved to " << filePath << std::endl;
+}
 void FileHandler::saveBinaryData(const std::string &filePath,
                                  const std::vector<int> &dataKey, int rows,
                                  int cols, size_t dataSize, uint64_t seed) {
