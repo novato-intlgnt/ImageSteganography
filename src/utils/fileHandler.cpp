@@ -152,11 +152,13 @@ void FileHandler::saveBinaryData(const std::string &filePath,
   // Guardar tamaño de datos
   file.write(reinterpret_cast<const char *>(&dataSize), sizeof(size_t));
 
+  file.write(reinterpret_cast<const char *>(&seed), sizeof(size_t));
+
   file.close();
   std::cout << "Data successfully saved to " << filePath << std::endl;
 }
 
-std::tuple<std::vector<int>, int, int, size_t>
+std::tuple<std::vector<int>, int, int, size_t, uint64_t>
 FileHandler::extractBinaryData(const std::string &filePath) {
   std::ifstream file(filePath, std::ios::binary);
   if (!file) {
@@ -164,29 +166,42 @@ FileHandler::extractBinaryData(const std::string &filePath) {
         "Error: Could not open file to extract binary data at " + filePath);
   }
 
-  file.seekg(0, std::ios::end);
-  size_t fileSize = file.tellg();
-  file.seekg(0, std::ios::beg);
+  // Leer en el MISMO ORDEN que se escribió
+  // 1. Leer clave primero
+  std::vector<int> key;
 
-  // Leer dimensiones
-  file.seekg(-static_cast<int>(sizeof(int) * 2 + sizeof(size_t)),
-             std::ios::end);
+  // Primero leemos los elementos individuales para saber el tamaño de la clave
+  file.seekg(0, std::ios::end);
+  size_t totalSize = file.tellg();
+  size_t fixedDataSize = 2 * sizeof(int) + sizeof(size_t) + sizeof(uint64_t);
+
+  if (totalSize < fixedDataSize) {
+    throw std::runtime_error("Error: File too small to contain all data");
+  }
+
+  size_t keySize = (totalSize - fixedDataSize) / sizeof(int);
+  key.resize(keySize);
+
+  // Volver al inicio y leer todo en orden
+  file.seekg(0, std::ios::beg);
+  file.read(reinterpret_cast<char *>(key.data()), keySize * sizeof(int));
+
+  // 2. Leer rows y cols
   int rows, cols;
   file.read(reinterpret_cast<char *>(&rows), sizeof(int));
   file.read(reinterpret_cast<char *>(&cols), sizeof(int));
 
-  // Leer tamaño de datos
+  // 3. Leer dataSize
   size_t dataSize;
   file.read(reinterpret_cast<char *>(&dataSize), sizeof(size_t));
 
-  // Leer clave
-  size_t keySize = (fileSize - sizeof(int) * 2 - sizeof(size_t)) / sizeof(int);
-  file.seekg(0, std::ios::beg);
-  std::vector<int> key(keySize);
-  file.read(reinterpret_cast<char *>(key.data()), keySize * sizeof(int));
+  // 4. Leer seed (como uint64_t)
+  uint64_t seed;
+  file.read(reinterpret_cast<char *>(&seed), sizeof(uint64_t));
 
   file.close();
-  return {key, rows, cols, dataSize};
+
+  return {key, rows, cols, dataSize, seed};
 }
 
 void FileHandler::imageReconstruction(

@@ -6,52 +6,95 @@
 #include <functional>
 #include <iomanip>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <type_traits>
+#include <vector>
 
 class Metrics {
 public:
-  // For functions that return a value
+  // === Logs de ejecución ===
+  inline static std::vector<std::string> logs;
+
+  // Para funciones que retornan valor
   template <typename Func, typename... Args>
-  static auto measure(const std::string &description, Func &&function,
-                      Args &&...args) ->
+  static auto measure(const std::string &description, const std::string &label,
+                      Func &&function, Args &&...args) ->
       typename std::enable_if<
           !std::is_void_v<std::invoke_result_t<Func, Args...>>,
           std::invoke_result_t<Func, Args...>>::type {
     printHeader(description);
-    printMemoryUsage("Before");
+    // printMemoryUsage("Before");
 
     auto start = std::chrono::high_resolution_clock::now();
     auto result =
         std::invoke(std::forward<Func>(function), std::forward<Args>(args)...);
     auto end = std::chrono::high_resolution_clock::now();
 
-    printMemoryUsage("After");
-    printTime(start, end);
-    printFooter();
+    auto duration_ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(end - start)
+            .count();
+    double duration_s = duration_ms / 1000.0;
 
+    // printMemoryUsage("After");
+    printTime(start, end);
+    // printFooter();
+
+    logTime(label, duration_s);
     return result;
   }
 
-  // For void-returning functions
+  // Para funciones que no retornan (void)
   template <typename Func, typename... Args>
-  static auto measure(const std::string &description, Func &&function,
-                      Args &&...args) ->
+  static auto measure(const std::string &description, const std::string &label,
+                      Func &&function, Args &&...args) ->
       typename std::enable_if<
           std::is_void_v<std::invoke_result_t<Func, Args...>>, void>::type {
     printHeader(description);
-    printMemoryUsage("Before");
+    // printMemoryUsage("Before");
 
     auto start = std::chrono::high_resolution_clock::now();
     std::invoke(std::forward<Func>(function), std::forward<Args>(args)...);
     auto end = std::chrono::high_resolution_clock::now();
 
-    printMemoryUsage("After");
+    auto duration_ms =
+        std::chrono::duration_cast<std::chrono::milliseconds>(end - start)
+            .count();
+    double duration_s = duration_ms / 1000.0;
+
+    // printMemoryUsage("After");
     printTime(start, end);
-    printFooter();
+    // printFooter();
+
+    logTime(label, duration_s);
   }
 
+  // Guarda los logs en un archivo
+  static void saveMetricsToFile(const std::string &filePath,
+                                const std::string proofTitle) {
+    std::ofstream file(filePath, std::ios::trunc);
+    if (!file.is_open()) {
+      std::cerr << "❌ No se pudo abrir el archivo para guardar métricas: "
+                << filePath << "\n";
+      return;
+    }
+    file << "------- " << proofTitle << " -------\n";
+    for (const auto &line : logs) {
+      file << line << "\n";
+    }
+    file << '\n';
+    file.close();
+  }
+
+  // Limpia los logs
+  static void clear() { logs.clear(); }
+
 private:
+  static void logTime(const std::string &desc, double time) {
+    std::stringstream ss;
+    ss << desc << ": " << std::setprecision(3) << time << "s";
+    logs.emplace_back(ss.str());
+  }
   static void printHeader(const std::string &desc) {
     std::cout << "\n======= METRICS: " << desc << " =======\n";
   }

@@ -17,75 +17,108 @@ bool StegoController::startEmbedding(const std::string &videoFile,
 
   std::vector<int> key;
   int height = 0, width = 0;
-  std::vector<unsigned char> recoveredData;
   std::vector<std::vector<std::vector<std::bitset<8>>>> listBits =
       FileHandler::listBits(imageFile);
-  std::vector<std::vector<std::vector<std::bitset<8>>>> codedData;
+  // std::vector<std::vector<std::vector<std::bitset<8>>>> codedData;
+  // std::vector<unsigned char> recoveredData;
 
   int levels = 4;
   int sampleRate, channels, totalSamples;
   size_t dataSize = 0;
-  int seed = 0;
+  uint64_t seed = 0;
   std::string fileName;
-  auto imageData = std::vector<unsigned char>();
-  auto audioData = std::vector<double>();
+  std::string proofTitle;
+  std::vector<unsigned char> imageData;
+  std::vector<double> audioData;
+
+  std::filesystem::path imgPath(imageFile);
+  std::string imgName = imgPath.stem().string(); // nombre de la imagen
+  std::string outputDir = "./../proofs/proof_" + imgName;
+
+  if (!std::filesystem::exists(outputDir)) {
+    std::filesystem::create_directory(outputDir);
+    std::cout << "Carpeta de pruebas creada en: " << outputDir;
+  } else {
+    std::cout << "Carpeta de pruebas existe en: " << outputDir;
+  }
+
+  std::filesystem::path p(videoFile);
+  fileName = p.stem().string();
+  proofTitle = fileName;
 
   // 🔐 ENCRYPTION block
-  Metrics::measure("🔐 Full encryption process", [&]() {
-    auto [key, height, width] = Metrics::measure(
-        "Generating key with Rule 30", CellularAutomaton::rule30, listBits);
+  Metrics::measure("🔐 Full encryption process", "Global encrypt", [&]() {
+    auto [_key, _height, _width] =
+        Metrics::measure("Generating key with Rule 30", "Generate key",
+                         CellularAutomaton::rule30, listBits);
 
-    Metrics::measure("Encrypting blocks with Rule 30 key",
+    key = _key;
+    height = _height;
+    width = _width;
+
+    Metrics::measure("Encrypting blocks with Rule 30 key", "Used ACC",
                      CellularAutomaton::encryptBlocks, listBits, key, "E");
 
     imageData = DataProcessor::colorToBytes(listBits);
     int bitsLength = height * width * 24;
 
-    audioData = FileHandler::loadAudioData(videoFile, sampleRate, channels,
-                                           totalSamples);
-
-    std::filesystem::path p(videoFile);
-    fileName = p.stem().string();
+    auto _audioData = FileHandler::loadAudioData(videoFile, sampleRate,
+                                                 channels, totalSamples);
+    audioData = _audioData;
 
     bool suitable = DataProcessor::isAudioSuitableForEmbedding(
         totalSamples, levels, width, height);
     if (!suitable) {
       std::cerr << "Audio not suitable for embedding\n";
-      exit(1);
+      proofTitle = fileName + " -> No completed";
     }
 
-    seed = Metrics::measure("Embedding the image bits in audio",
-                            AudioProcessor::embedDataInAudio, audioData,
-                            imageData, levels, bitsLength);
+    auto _seed =
+        Metrics::measure("Embedding the image bits in audio", "Embed image",
+                         AudioProcessor::embedDataInAudio, audioData, imageData,
+                         levels, bitsLength);
 
-    dataSize = imageData.size();
+    auto _dataSize = imageData.size();
+
+    seed = _seed;
+    dataSize = _dataSize;
 
     FileHandler::saveBinaryData("./../data.bin", key, height, width, dataSize,
                                 seed);
     FileHandler::saveBinaryKey("./../onlyKey.txt", key);
-    FileHandler::saveAudioData("./../proofs/" + fileName + "Enc.wav", audioData,
-                               sampleRate, channels);
-    FileHandler::imageReconstruction(listBits, "./../proofs/imageCoded_" +
+    FileHandler::saveAudioData(outputDir + "/" + fileName + "Enc.wav",
+                               audioData, sampleRate, channels);
+    FileHandler::imageReconstruction(listBits, outputDir + "/imageCoded_" +
                                                    fileName + ".png");
   });
 
+  std::cout << "alto " << height << ", largo " << width << ", tama " << dataSize
+            << ", seed " << seed;
+
   // 🔓 DECRYPTION block
-  Metrics::measure("🔓 Full decryption process", [&]() {
+  Metrics::measure("🔓 Full decryption process", "Global decrypt", [&]() {
     int bitsLength = height * width * 24;
 
-    recoveredData = Metrics::measure("Recovering the image bits from audio",
-                                     AudioProcessor::recoverDataFromAudio,
-                                     audioData, dataSize, seed, bitsLength);
+    std::cout << "alto " << height << ", largo " << width << ", tama "
+              << dataSize << ", seed " << seed;
 
-    codedData = DataProcessor::bytesToColor(recoveredData, height, width);
+    std::vector<unsigned char> recoveredData =
+        Metrics::measure("Recovering the image bits from audio",
+                         "Recover image", AudioProcessor::recoverDataFromAudio,
+                         audioData, dataSize, seed, bitsLength);
 
-    Metrics::measure("Decrypting blocks with Rule 30 key",
+    std::vector<std::vector<std::vector<std::bitset<8>>>> codedData =
+        DataProcessor::bytesToColor(recoveredData, height, width);
+
+    Metrics::measure("Decrypting blocks with Rule 30 key", "Decoded image",
                      CellularAutomaton::encryptBlocks, codedData, key, "D");
 
-    FileHandler::imageReconstruction(codedData, "./../proofs/imageDecoded_" +
+    FileHandler::imageReconstruction(codedData, outputDir + "/imageDecoded_" +
                                                     fileName + ".png");
   });
-
+  Metrics::saveMetricsToFile(outputDir + "/times_" + fileName + ".txt",
+                             fileName);
+  Metrics::clear();
   return true;
 }
 void StegoController::retrieveData(const std::string &videoFile) {
