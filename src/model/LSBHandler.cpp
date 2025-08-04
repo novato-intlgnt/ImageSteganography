@@ -4,29 +4,57 @@
 #include <iostream>
 #include <vector>
 
-// Incrustar un bit en el LSB de un coeficiente
+// // Incrustar un bit en el LSB de un coeficiente
+// double LSBHandler::embedLSB(double coefficient, unsigned char bit,
+//                             double scaleFactor) {
+//   // Escalar el coeficiente a un número entero
+//   int scaledCoeff = static_cast<int>(std::round(coefficient * scaleFactor));
+//
+//   // Limpiar el LSB
+//   scaledCoeff &= ~1;
+//
+//   // Incrustar el bit en el LSB
+//   scaledCoeff |= bit;
+//
+//   // Restaurar al formato de punto flotante
+//   return static_cast<double>(scaledCoeff) / scaleFactor;
+// }
+//
+// // Extraer el LSB de un coeficiente
+// unsigned char LSBHandler::extractLSB(double coefficient, double scaleFactor)
+// {
+//   // Escalar el coeficiente a un número entero
+//   int scaledCoeff = static_cast<int>(std::round(coefficient * scaleFactor));
+//
+//   // Extraer el LSB
+//   return scaledCoeff & 1;
+// }
+
 double LSBHandler::embedLSB(double coefficient, unsigned char bit,
-                            double scaleFactor) {
-  // Escalar el coeficiente a un número entero
-  int scaledCoeff = static_cast<int>(std::round(coefficient * scaleFactor));
+                            double scaleFactor, int bitPosition) {
+  // Validar el bit de entrada
+  bit = (bit != 0) ? 1 : 0; // Asegurar que sea 0 o 1
 
-  // Limpiar el LSB
-  scaledCoeff &= ~1;
+  // Escalar el coeficiente a entero
+  int64_t scaledCoeff =
+      static_cast<int64_t>(std::round(coefficient * scaleFactor));
 
-  // Incrustar el bit en el LSB
-  scaledCoeff |= bit;
+  if (bit != 0)
+    scaledCoeff |= (1 << bitPosition); // Coloca 1 en esa posición
+  else
+    scaledCoeff &= ~(1 << bitPosition); // Limpia el bit en esa posición
 
-  // Restaurar al formato de punto flotante
+  // Restaurar a punto flotante
   return static_cast<double>(scaledCoeff) / scaleFactor;
 }
 
-// Extraer el LSB de un coeficiente
-unsigned char LSBHandler::extractLSB(double coefficient, double scaleFactor) {
-  // Escalar el coeficiente a un número entero
+unsigned char LSBHandler::extractLSB(double coefficient, double scaleFactor,
+                                     int bitPosition) {
+  // Escalar el coeficiente a entero
   int scaledCoeff = static_cast<int>(std::round(coefficient * scaleFactor));
 
-  // Extraer el LSB
-  return scaledCoeff & 1;
+  // Extraer el bit en la posición deseada
+  return (scaledCoeff >> bitPosition) & 1;
 }
 
 // Incrustar un byte en una secuencia de coeficientes
@@ -42,7 +70,8 @@ void LSBHandler::embedByteInCoefficients(const std::vector<int> &sequence,
     unsigned char bit = (byte >> (7 - i)) & 1;
 
     // Incrustar el bit en el coeficiente correspondiente
-    coefficients[coefIdx] = embedLSB(coefficients[coefIdx], bit, scaleFactor);
+    coefficients[coefIdx] =
+        embedLSB(coefficients[coefIdx], bit, scaleFactor, 0);
   }
 }
 
@@ -56,7 +85,7 @@ unsigned char LSBHandler::extractByteFromCoefficients(
     int coefIdx = sequence[dataIdx + i];
 
     // Extraer el LSB y colocarlo en la posición adecuada
-    unsigned char bit = extractLSB(coefficients[coefIdx], scaleFactor);
+    unsigned char bit = extractLSB(coefficients[coefIdx], scaleFactor, 0);
 
     byte |= (bit << (7 - i));
   }

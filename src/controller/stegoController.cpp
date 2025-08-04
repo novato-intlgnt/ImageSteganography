@@ -19,21 +19,20 @@ bool StegoController::startEmbedding(const std::string &videoFile,
   int height = 0, width = 0;
   std::vector<std::vector<std::vector<std::bitset<8>>>> listBits =
       FileHandler::listBits(imageFile);
-  // std::vector<std::vector<std::vector<std::bitset<8>>>> codedData;
-  // std::vector<unsigned char> recoveredData;
+  std::vector<std::vector<std::vector<std::bitset<8>>>> codedData;
+  std::vector<unsigned char> recoveredData;
 
-  int levels = 4;
+  int levels = 5;
   int sampleRate, channels, totalSamples;
   size_t dataSize = 0;
   uint64_t seed = 0;
-  std::string fileName;
   std::string proofTitle;
   std::vector<unsigned char> imageData;
   std::vector<double> audioData;
 
   std::filesystem::path imgPath(imageFile);
   std::string imgName = imgPath.stem().string(); // nombre de la imagen
-  std::string outputDir = "./../proofs/proof_" + imgName;
+  std::string outputDir = "./../proofs/proofNoised_" + imgName;
 
   if (!std::filesystem::exists(outputDir)) {
     std::filesystem::create_directory(outputDir);
@@ -43,9 +42,11 @@ bool StegoController::startEmbedding(const std::string &videoFile,
   }
 
   std::filesystem::path p(videoFile);
-  fileName = p.stem().string();
-  proofTitle = fileName;
+  std::string videoName = p.stem().string();
+  proofTitle = videoName;
 
+  // FileHandler::saveImageBitsToBinFile(listBits,
+  // outputDir + "/" + imgName + "Bin.bin");
   // 🔐 ENCRYPTION block
   Metrics::measure("🔐 Full encryption process", "Global encrypt", [&]() {
     auto [_key, _height, _width] =
@@ -68,9 +69,10 @@ bool StegoController::startEmbedding(const std::string &videoFile,
 
     bool suitable = DataProcessor::isAudioSuitableForEmbedding(
         totalSamples, levels, width, height);
-    if (!suitable) {
+    if (suitable) {
+      proofTitle = videoName + " -> No completed";
       std::cerr << "Audio not suitable for embedding\n";
-      proofTitle = fileName + " -> No completed";
+      // return false;
     }
 
     auto _seed =
@@ -83,26 +85,24 @@ bool StegoController::startEmbedding(const std::string &videoFile,
     seed = _seed;
     dataSize = _dataSize;
 
+    DataProcessor::addGaussianNoiseWithSNR(audioData, 0.0005);
+
+    std::cout << "Alto: " << height << ", Largo: " << width;
     FileHandler::saveBinaryData("./../data.bin", key, height, width, dataSize,
                                 seed);
-    FileHandler::saveBinaryKey("./../onlyKey.txt", key);
-    FileHandler::saveAudioData(outputDir + "/" + fileName + "Enc.wav",
-                               audioData, sampleRate, channels);
-    FileHandler::imageReconstruction(listBits, outputDir + "/imageCoded_" +
-                                                   fileName + ".png");
-  });
 
-  std::cout << "alto " << height << ", largo " << width << ", tama " << dataSize
-            << ", seed " << seed;
+    FileHandler::saveAudioData(outputDir + "/" + videoName + "NoisedEnc.wav",
+                               audioData, sampleRate, channels);
+    FileHandler::imageReconstruction(listBits, outputDir + "/" + imgName +
+                                                   "NoisedCoded_" + videoName +
+                                                   ".png");
+  });
 
   // 🔓 DECRYPTION block
   Metrics::measure("🔓 Full decryption process", "Global decrypt", [&]() {
     int bitsLength = height * width * 24;
 
-    std::cout << "alto " << height << ", largo " << width << ", tama "
-              << dataSize << ", seed " << seed;
-
-    std::vector<unsigned char> recoveredData =
+    recoveredData =
         Metrics::measure("Recovering the image bits from audio",
                          "Recover image", AudioProcessor::recoverDataFromAudio,
                          audioData, dataSize, seed, bitsLength);
@@ -110,14 +110,17 @@ bool StegoController::startEmbedding(const std::string &videoFile,
     std::vector<std::vector<std::vector<std::bitset<8>>>> codedData =
         DataProcessor::bytesToColor(recoveredData, height, width);
 
+    codedData = DataProcessor::bytesToColor(recoveredData, height, width);
+
     Metrics::measure("Decrypting blocks with Rule 30 key", "Decoded image",
                      CellularAutomaton::encryptBlocks, codedData, key, "D");
 
-    FileHandler::imageReconstruction(codedData, outputDir + "/imageDecoded_" +
-                                                    fileName + ".png");
+    FileHandler::imageReconstruction(codedData, outputDir + "/" + imgName +
+                                                    "NoisedDecoded_" +
+                                                    videoName + ".png");
   });
-  Metrics::saveMetricsToFile(outputDir + "/times_" + fileName + ".txt",
-                             fileName);
+  Metrics::saveMetricsToFile(outputDir + "/times_" + videoName + ".txt",
+                             videoName);
   Metrics::clear();
   return true;
 }

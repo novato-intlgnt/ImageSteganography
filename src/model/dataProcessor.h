@@ -2,7 +2,6 @@
 #define DATA_PROCESSOR_H
 
 #include <bitset>
-#include <string>
 #include <vector>
 
 class DataProcessor {
@@ -17,6 +16,9 @@ public:
 
   static bool isAudioSuitableForEmbedding(size_t totalSamples, int levels,
                                           int imageWidth, int imageHeight);
+  static void addGaussianNoiseWithSNR(std::vector<double> &signal,
+                                      double snr_db,
+                                      bool clamp_to_range = true);
 
 private:
   DataProcessor() = default; // Prevent instantiation

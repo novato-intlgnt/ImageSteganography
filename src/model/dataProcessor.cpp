@@ -1,9 +1,40 @@
-#include "dataProcessor.h";
+#include "dataProcessor.h"
+#include <algorithm>
 #include <bitset>
 #include <cmath>
 #include <iostream>
+#include <random>
 #include <stdexcept>
+#include <vector>
 
+void DataProcessor::addGaussianNoiseWithSNR(std::vector<double> &signal,
+                                            double snr_db,
+                                            bool clamp_to_range) {
+  // 1. Calcular la potencia de la señal (asumiendo señal normalizada)
+  double signal_power = 0.0;
+  for (const auto &sample : signal) {
+    signal_power += sample * sample;
+  }
+  signal_power /= signal.size();
+
+  // 2. Calcular la potencia del ruido basada en la SNR deseada
+  double snr_linear = std::pow(10.0, snr_db / 10.0);
+  double noise_power = signal_power / snr_linear;
+  double stddev = std::sqrt(noise_power); // Desviación estándar del ruido
+
+  // 3. Generar ruido gaussiano (media = 0, stddev calculada)
+  std::random_device rd;
+  std::mt19937 generator(rd());
+  std::normal_distribution<double> distribution(0.0, stddev);
+
+  // 4. Añadir ruido a la señal
+  for (auto &sample : signal) {
+    sample += distribution(generator);
+    if (clamp_to_range) {
+      sample = std::clamp(sample, -1.0, 1.0); // Evitar clipping
+    }
+  }
+}
 std::vector<unsigned char> DataProcessor::colorToBytes(
     const std::vector<std::vector<std::vector<std::bitset<8>>>> &listBits) {
   std::vector<unsigned char> list_wb;
@@ -52,7 +83,7 @@ bool DataProcessor::isAudioSuitableForEmbedding(size_t totalSamples, int levels,
 
   // Total de bits a incrustar en la imagen (8 bits por cada byte/píxel de la
   // imagen)
-  size_t totalImageBits = imageWidth * imageHeight * 8;
+  size_t totalImageBits = imageWidth * imageHeight * 24;
 
   // Calcular coeficientes disponibles en los últimos dos niveles
   size_t coefficientsLevelN =
@@ -66,12 +97,13 @@ bool DataProcessor::isAudioSuitableForEmbedding(size_t totalSamples, int levels,
   std::cout << "Audio Analysis:" << std::endl;
   std::cout << "Total Samples: " << totalSamples << std::endl;
   std::cout << "Decomposition Levels: " << levels << std::endl;
-  std::cout << "Coefficients at Level N: " << coefficientsLevelN << std::endl;
-  std::cout << "Coefficients at Level N-1: " << coefficientsLevelNMinus1
+  std::cout << "Coefficients at Level N: ~" << coefficientsLevelN << std::endl;
+  std::cout << "Coefficients at Level N-1: ~" << coefficientsLevelNMinus1
             << std::endl;
-  std::cout << "Total Available Coefficients (Level N + N-1): "
+  std::cout << "Total Available Coefficients (Level N + N-1): ~"
             << totalAvailableCoefficients << std::endl;
-  std::cout << "Bits Required for Image: " << totalImageBits << std::endl;
+  std::cout << "Bits Required for Image in 3 channel(RGB): " << totalImageBits
+            << std::endl;
 
   // Verificar si los coeficientes disponibles son suficientes
   if (totalAvailableCoefficients >= totalImageBits) {

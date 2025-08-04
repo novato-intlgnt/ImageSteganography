@@ -11,6 +11,9 @@ class FileHandler {
 public:
   static cv::Mat imageProcess(const std::string &imagePath);
 
+  static void saveImageBitsToBinFile(
+      const std::vector<std::vector<std::vector<std::bitset<8>>>> &imageBits,
+      const std::string &outputFilePath);
   // Converts the image into a list of bits
   static std::vector<std::vector<std::vector<std::bitset<8>>>>
   listBits(const std::string &imagePath);

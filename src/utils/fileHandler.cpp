@@ -2,8 +2,7 @@
 #include <bitset>
 #include <fstream>
 #include <iostream>
-#include <random>
-#include <sndfile.hh> // Biblioteca para manejar archivos de audio WAV (libsndfile)
+#include <sndfile.hh>
 #include <vector>
 
 cv::Mat FileHandler::imageProcess(const std::string &imagePath) {
@@ -14,6 +13,30 @@ cv::Mat FileHandler::imageProcess(const std::string &imagePath) {
   return image;
 }
 
+void FileHandler::saveImageBitsToBinFile(
+    const std::vector<std::vector<std::vector<std::bitset<8>>>> &imageBits,
+    const std::string &outputFilePath) {
+
+  std::ofstream out(outputFilePath, std::ios::binary);
+  if (!out.is_open()) {
+    std::cerr << "Error al abrir el archivo de salida: " << outputFilePath
+              << std::endl;
+    return;
+  }
+
+  // Recorrer la imagen y escribir cada bit como '0' o '1'
+  for (const auto &row : imageBits) {
+    for (const auto &pixel : row) {
+      for (const auto &channel : pixel) {
+        out << channel.to_string(); // Escribe los 8 bits del canal como string
+                                    // "01010101"
+      }
+    }
+  }
+
+  out.close();
+  std::cout << "Bits guardados en: " << outputFilePath << std::endl;
+}
 std::vector<std::vector<std::vector<std::bitset<8>>>>
 FileHandler::listBits(const std::string &imagePath) {
   cv::Mat img = imageProcess(imagePath);

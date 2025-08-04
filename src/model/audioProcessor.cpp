@@ -2,15 +2,13 @@
 #include "LSBHandler.h"
 #include "permutationGenerator.h"
 #include "waveletTransform.h"
-#include <algorithm>
-#include <cmath>
 #include <iostream>
 #include <tuple>
-#include <utility>
 #include <vector>
 #include <wavelib.h>
 
 std::tuple<int, int> getDetailsStartEnd(wt_object wtObj, int detailLevels) {
+  detailLevels = 5;
   int detailsStart = wtObj->length[0];
   int detailsEnd = detailsStart;
   for (int i = 1; i < detailLevels; i++) {
@@ -48,7 +46,7 @@ std::vector<unsigned char>
 AudioProcessor::recoverDataFromAudio(const std::vector<double> &audioData,
                                      size_t dataSize, uint64_t seed,
                                      int bitsLength) {
-  int levels = 4; // Número de niveles de descomposición
+  int levels = 5; // Número de niveles de descomposición
   std::vector<unsigned char> recoveredData;
 
   // Descomponer el canal usando WaveletTransform

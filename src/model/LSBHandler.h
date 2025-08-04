@@ -6,12 +6,19 @@
 
 class LSBHandler {
 public:
-  // Incrustar un bit en el LSB de un coeficiente
-  static double embedLSB(double coefficient, unsigned char bit,
-                         double scaleFactor = 1e6);
+  // // Incrustar un bit en el LSB de un coeficiente
+  // static double embedLSB(double coefficient, unsigned char bit,
+  //                        double scaleFactor = 1e6);
+  //
+  // // Extraer el LSB de un coeficiente
+  // static unsigned char extractLSB(double coefficient, double scaleFactor =
+  // 1e6);
 
-  // Extraer el LSB de un coeficiente
-  static unsigned char extractLSB(double coefficient, double scaleFactor = 1e6);
+  static double embedLSB(double coefficient, unsigned char bit,
+                         double scaleFactor, int bitPosition);
+
+  static unsigned char extractLSB(double coefficient, double scaleFactor = 1e6,
+                                  int bitPosition = 0);
 
   // Incrustar un byte en una secuencia de coeficientes
   static void embedByteInCoefficients(const std::vector<int> &sequence,
